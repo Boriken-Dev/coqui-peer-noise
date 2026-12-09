@@ -1,0 +1,39 @@
+[package]
+name = "coqui-peer-noise-wasm"
+version = "0.0.0-alpha.0"
+description = "coqui-peer-noise compiled to WebAssembly for a page: the handshake, the session and PIN pairing a step at a time, with the private key left in WebCrypto"
+readme = "AGENTS.md"
+edition = "2024"
+rust-version = "1.89"
+license = "MPL-2.0"
+repository = "https://github.com/Boriken-Dev/coqui-peer-noise"
+publish = false
+
+# Its own workspace: it builds only for wasm32-unknown-unknown, which the parent crate's
+# `cargo test` does not target. A consumer names it by git revision, with the parent's.
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+# A responder, for tests of the page's side. Never part of a page's build.
+test-peer = []
+
+[dependencies]
+coqui-peer-noise = { path = "../..", features = ["pin"] }
+# The revision the parent crate names, so a build has one `PeerId`.
+coqui-peer = { git = "https://github.com/Boriken-Dev/coqui-peer", rev = "be72492c89a5a657deb8027aee3c6db27ac14b2f", features = ["pin"] }
+# Exactly the wasm-bindgen command line's version, which has to match it.
+wasm-bindgen = "=0.2.130"
+js-sys = "0.3"
+# Their browser backends: the random generator is the page's crypto.getRandomValues. 0.2 is spake2's, 0.4 the Noise crate's.
+getrandom02 = { package = "getrandom", version = "0.2", features = ["js"] }
+getrandom = { version = "0.4", features = ["wasm_js"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

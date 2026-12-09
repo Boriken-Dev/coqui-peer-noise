@@ -21,3 +21,7 @@ CLAUDE*
 
 # Node
 node_modules/
+
+# The WebAssembly binding keeps no lockfile either, and builds into its own target.
+/bindings/wasm/Cargo.lock
+/bindings/wasm/target/

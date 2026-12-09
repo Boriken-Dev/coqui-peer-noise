@@ -1,0 +1,14 @@
+{
+  "name": "coqui-peer-noise-wasm-tests",
+  "version": "0.0.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "description": "Tests of the WebAssembly binding, against the JavaScript module as the other end",
+  "license": "MPL-2.0",
+  "scripts": {
+    "test": "node --test --test-timeout=600000 \"test/*.test.mjs\""
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
