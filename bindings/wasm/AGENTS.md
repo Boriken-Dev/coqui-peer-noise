@@ -1,7 +1,7 @@
 # `coqui-peer-noise-wasm` — API header
 
 Header-file-style reference for the WebAssembly binding of `coqui-peer-noise`: what a page calls after
-`wasm-bindgen` has written its loader, so it can be used without reading the source. It is a `cdylib` for
+`wasm-bindgen` has written its loader, so it can be used without reading the source. It is a `cdylib` (and an `rlib`, so a crate that builds it with a feature can carry it with `pub use`) for
 `wasm32-unknown-unknown` with no Rust API, `publish = false`, and unreleased with the crate it wraps: name it by
 git revision, the same one as `coqui-peer-noise`'s (a package inside that repository, `bindings/wasm`). The wire is
 `PROTOCOL.md` of <https://github.com/Boriken-Dev/coqui-peer-noise>. The JavaScript module in `bindings/js` is the
