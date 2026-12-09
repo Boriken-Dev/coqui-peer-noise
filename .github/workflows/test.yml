@@ -106,3 +106,33 @@ jobs:
         env:
           COQUI_TEST_BROWSER: ${{ steps.chrome.outputs.chrome-path }}
         run: npm test
+
+  # The WebAssembly binding, built and run in Node against the JavaScript module. The variable makes an absent
+  # tool a failure, so this never passes by skipping.
+  wasm:
+    name: WebAssembly binding (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24"]
+    env:
+      COQUI_PEER_NOISE_REQUIRE_PEERS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bindings/wasm
+      - name: Install wasm-bindgen
+        run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: npm test
+        working-directory: bindings/wasm
+        run: npm test
