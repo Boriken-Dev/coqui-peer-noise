@@ -10,7 +10,6 @@
 
 #![deny(clippy::undocumented_unsafe_blocks)]
 
-use alloc::boxed::Box;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::ptr;
@@ -29,8 +28,10 @@ const NONCELEN: usize = 12;
 /// A CNG AES-256-GCM key, in a key object buffer this value owns.
 pub(super) struct Key {
     handle: BCRYPT_KEY_HANDLE,
-    /// The key object: the expanded key and GHASH's tables. 16-byte units, for its alignment.
-    object: Box<[u128]>,
+    /// The key object: the expanded key and GHASH's tables. 16-byte units, for its alignment. A
+    /// `Vec` and not a `Box`: CNG writes through its own pointer while this value moves, and a
+    /// moved `Box` claims to be the only way to its memory.
+    object: Vec<u128>,
 }
 
 // SAFETY: the handle names memory in `object`, which this value owns, and CNG keeps no reference
@@ -64,11 +65,11 @@ impl Key {
             return None;
         }
         let units = usize::try_from(length).ok()?.div_ceil(16);
-        let mut object = vec![0u128; units].into_boxed_slice();
+        let mut object = vec![0u128; units];
         let object_length = u32::try_from(units * 16).ok()?;
         let mut handle: BCRYPT_KEY_HANDLE = ptr::null_mut();
         // SAFETY: `object` is live, writable and `object_length` bytes long, and outlives the
-        // handle: `Drop` destroys the handle before the box is freed. `secret` is 32 live bytes.
+        // handle: `Drop` destroys the handle before the buffer is freed. `secret` is 32 live bytes.
         let status = unsafe {
             BCryptGenerateSymmetricKey(
                 BCRYPT_AES_GCM_ALG_HANDLE,

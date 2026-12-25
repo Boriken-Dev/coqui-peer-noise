@@ -44,7 +44,7 @@ getrandom = { version = "0.4", default-features = false }
 zeroize = { version = "1", default-features = false, features = ["alloc"] }
 
 # AES-GCM from Windows' CNG, which uses the processor's AES instructions where RustCrypto's `aes`
-# cannot detect them. The family's lock files carry this line.
+# cannot detect them.
 [target.'cfg(all(windows, target_arch = "aarch64"))'.dependencies]
 windows-sys = { version = "0.61", default-features = false, features = ["Win32_Security_Cryptography"] }
 
