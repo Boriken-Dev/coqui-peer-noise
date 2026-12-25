@@ -69,3 +69,7 @@ required-features = ["pin"]
 [[example]]
 name = "pair"
 required-features = ["pin"]
+
+[[bench]]
+name = "session"
+harness = false
