@@ -43,6 +43,11 @@ getrandom = { version = "0.4", default-features = false }
 # Zeroes key bytes when they are dropped.
 zeroize = { version = "1", default-features = false, features = ["alloc"] }
 
+# AES-GCM from Windows' CNG, which uses the processor's AES instructions where RustCrypto's `aes`
+# cannot detect them. The family's lock files carry this line.
+[target.'cfg(all(windows, target_arch = "aarch64"))'.dependencies]
+windows-sys = { version = "0.61", default-features = false, features = ["Win32_Security_Cryptography"] }
+
 [dev-dependencies]
 # The points of order 8, for what one private key can prove. The line x25519-dalek builds on.
 curve25519-dalek = { version = "4.1", default-features = false }
