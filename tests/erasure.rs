@@ -13,6 +13,7 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+use coqui_peer::storage::{Folder, Memory, Storage};
 use coqui_peer::{Method, drive_messages};
 use coqui_peer_noise::{Identity, MessageTransport, Noise, PROFILE, Random, Trust};
 use support::{Attacker, dh_of, public_of, rekeyed};
@@ -159,19 +160,22 @@ fn derived() -> [[u8; 32]; DERIVED_COUNT] {
 fn no_freed_block_holds_a_scalar_a_chaining_key_a_traffic_key_or_the_export_secret() {
     *DERIVED.lock().unwrap() = derived();
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("identity.pem");
+    let folder = Folder::at(dir.path());
 
     ARMED.store(true, Ordering::SeqCst);
     let scenario = std::thread::spawn(move || {
         let client = Identity::generate_with(&scripted(&SOURCE_LONG_TERM)).unwrap();
         let server = Identity::generate_with(&scripted(&SOURCE_OTHER_LONG_TERM)).unwrap();
 
-        // The PEM paths, in memory and through a file.
+        // The PEM paths, in memory and through each storage.
         let pem = client.to_pkcs8_pem().unwrap();
         drop(Identity::from_pkcs8_pem(&pem).unwrap());
         drop(pem);
-        client.write_new(&path).unwrap();
-        drop(Identity::read(&path).unwrap().unwrap());
+        for storage in [&Memory::default() as &dyn Storage, &folder] {
+            assert!(client.create(storage, "identity.pem").unwrap());
+            drop(Identity::read(storage, "identity.pem").unwrap().unwrap());
+            drop(Identity::open_or_create(storage, "identity.pem").unwrap());
+        }
 
         let dialing = Noise::builder()
             .identity(client.clone())

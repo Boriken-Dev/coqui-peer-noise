@@ -21,6 +21,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use coqui_peer::pair::{CodeAlphabet, Pairing, PairingDesk, Pin, PinRole};
+use coqui_peer::storage::Folder;
 use coqui_peer::{Method, drive_messages, read_frame, write_frame};
 use coqui_peer_noise::{
     Error, FramedStream, Identity, MAX_HANDSHAKE_MESSAGE, MAX_PAIRING_RECORD, Noise, PairingMethod,
@@ -110,7 +111,7 @@ fn drive_error(error: coqui_peer::DriveError<Error>) -> Error {
 }
 
 fn respond(identity: Identity, directory: &Path) -> Result<u8, Failure> {
-    let store = TrustStore::open(directory)?;
+    let store = TrustStore::open(Folder::at(directory));
     let desk = PairingDesk::new(random());
     let method = PairingMethod::builder()
         .identity(identity.clone())

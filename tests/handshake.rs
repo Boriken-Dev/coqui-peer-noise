@@ -6,6 +6,7 @@ use std::net::SocketAddr;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
 
+use coqui_peer::storage::Memory;
 use coqui_peer::{Framing, Handshake, MessageTransport, Method, drive_messages};
 use coqui_peer_noise::{
     DEFAULT_KEY_LIMIT, Error, Identity, MAX_HANDSHAKE_MESSAGE, METHOD, Noise, Trust, TrustStore,
@@ -28,10 +29,8 @@ impl MessageTransport for Pipe {
     }
 }
 
-fn store() -> (tempfile::TempDir, TrustStore) {
-    let dir = tempfile::tempdir().unwrap();
-    let store = TrustStore::open(dir.path()).unwrap();
-    (dir, store)
+fn store() -> TrustStore {
+    TrustStore::open(Memory::default())
 }
 
 #[test]
@@ -309,7 +308,7 @@ fn nothing_secret_is_in_a_debug_form() {
 
 #[test]
 fn a_store_admits_an_accepted_key_and_records_a_proved_stranger_as_waiting() {
-    let (_dir, store) = store();
+    let store = store();
     let (client, server) = (Identity::generate().unwrap(), Identity::generate().unwrap());
     let dialing = Noise::builder()
         .identity(client.clone())
@@ -341,13 +340,13 @@ fn a_store_admits_an_accepted_key_and_records_a_proved_stranger_as_waiting() {
     assert_eq!(far.peer, client.peer_id());
     drop(near);
 
-    assert!(store.remove(&client.peer_id()).unwrap());
+    assert_eq!(store.remove(&client.peer_id()).unwrap(), [client.peer_id()]);
     assert!(matches!(run(&dialing, &listening), Err(Error::Untrusted)));
 }
 
 #[test]
 fn a_peer_that_proves_nothing_is_not_recorded_in_a_store() {
-    let (_dir, store) = store();
+    let store = store();
     let (client, server) = (Identity::generate().unwrap(), Identity::generate().unwrap());
     let dialing = Noise::builder()
         .identity(client)
@@ -375,7 +374,7 @@ fn a_peer_that_proves_nothing_is_not_recorded_in_a_store() {
 
 #[test]
 fn an_initiator_keeping_a_store_records_nobody() {
-    let (_dir, store) = store();
+    let store = store();
     let (client, server) = (Identity::generate().unwrap(), Identity::generate().unwrap());
     let dialing = Noise::builder()
         .identity(client.clone())
@@ -393,7 +392,7 @@ fn an_initiator_keeping_a_store_records_nobody() {
 
 #[test]
 fn a_store_key_of_another_method_with_the_same_bytes_is_not_this_key() {
-    let (_dir, store) = store();
+    let store = store();
     let (client, server) = (Identity::generate().unwrap(), Identity::generate().unwrap());
     let mut material = client.key_material();
     material.method = "webcrypto".to_owned();
@@ -413,7 +412,7 @@ fn a_store_key_of_another_method_with_the_same_bytes_is_not_this_key() {
 
 #[test]
 fn the_proved_successor_of_an_accepted_key_is_promoted() {
-    let (_dir, store) = store();
+    let store = store();
     let (old, new, server) = (
         Identity::generate().unwrap(),
         Identity::generate().unwrap(),
@@ -439,7 +438,7 @@ fn the_proved_successor_of_an_accepted_key_is_promoted() {
 
 #[test]
 fn a_noise_key_can_succeed_an_accepted_key_of_another_method() {
-    let (_dir, store) = store();
+    let store = store();
     let (noise_key, server) = (Identity::generate().unwrap(), Identity::generate().unwrap());
     let old = coqui_peer::KeyMaterial {
         method: "webcrypto".to_owned(),

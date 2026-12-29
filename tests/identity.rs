@@ -1,9 +1,10 @@
-//! Keys: their text form, files and refusals, and the id a standard tool computes.
+//! Keys: their text form and refusals, and the id a standard tool computes.
 
 mod support;
 
 use std::collections::BTreeSet;
 
+use coqui_peer::storage::Memory;
 use coqui_peer::{Handshake, KeyMaterial, Method, PeerId};
 use coqui_peer_noise::{Error, Identity, METHOD, Noise, PROFILE, PROTOCOL_NAME, Trust, TrustStore};
 use curve25519_dalek::constants::EIGHT_TORSION;
@@ -68,36 +69,13 @@ fn a_text_form_naming_the_curve_is_not_a_peer_id() {
 }
 
 #[test]
-fn a_key_round_trips_through_pem_and_a_file_and_is_never_replaced() {
+fn a_key_round_trips_through_pem() {
     let identity = Identity::generate().unwrap();
     let pem = identity.to_pkcs8_pem().unwrap();
     assert!(pem.starts_with("-----BEGIN PRIVATE KEY-----\n"));
     assert_eq!(
         Identity::from_pkcs8_pem(&pem).unwrap().peer_id(),
         identity.peer_id()
-    );
-
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("nested").join("identity.pem");
-    assert!(Identity::read(&path).unwrap().is_none());
-    identity.write_new(&path).unwrap();
-    assert_eq!(
-        Identity::read(&path).unwrap().unwrap().peer_id(),
-        identity.peer_id()
-    );
-    assert!(matches!(
-        Identity::generate().unwrap().write_new(&path),
-        Err(Error::Io(error)) if error.kind() == std::io::ErrorKind::AlreadyExists
-    ));
-    assert_eq!(
-        Identity::open_or_create(&path).unwrap().peer_id(),
-        identity.peer_id()
-    );
-    let other = dir.path().join("other.pem");
-    let created = Identity::open_or_create(&other).unwrap();
-    assert_eq!(
-        Identity::open_or_create(&other).unwrap().peer_id(),
-        created.peer_id()
     );
 }
 
@@ -240,8 +218,7 @@ fn one_private_key_proves_eight_ids_and_each_is_admitted_only_on_its_own() {
         .initiators(Trust::pinned([id_of(&honest)]))
         .build()
         .unwrap();
-    let directory = tempfile::tempdir().unwrap();
-    let store = TrustStore::open(directory.path()).unwrap();
+    let store = TrustStore::open(Memory::default());
     let stored = Noise::builder()
         .identity(responder.clone())
         .initiators(Trust::Store(store.clone()))

@@ -12,6 +12,7 @@ use std::{fs, io, thread};
 use coqui_peer::pair::{
     CodeAlphabet, Pairing, PairingDesk, PairingJoiner, PairingResponder, Pin, PinRole,
 };
+use coqui_peer::storage::Memory;
 use coqui_peer::{Handshake, Method, Random, ReadTimeout};
 use coqui_peer_noise::{
     CurrentReadTimeout, MessageTransport, PairDial, PairingMethod, PairingSession, TrustStore,
@@ -122,18 +123,17 @@ impl CurrentReadTimeout for &mut Kept {
     }
 }
 
-fn desk() -> (PairingDesk, TrustStore, tempfile::TempDir) {
-    let dir = tempfile::tempdir().unwrap();
-    let store = TrustStore::open(dir.path()).unwrap();
+fn desk() -> (PairingDesk, TrustStore) {
+    let store = TrustStore::open(Memory::default());
     let desk = PairingDesk::new(bytes_of(desk_draws()));
     assert_eq!(desk.show_pin().unwrap().pin.as_str(), PIN);
-    (desk, store, dir)
+    (desk, store)
 }
 
 /// The plain messages, in order, by the sans-IO exchange on the same keys and draws.
 fn plain(pin: &str) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
     let (near, far, _) = sessions();
-    let (desk, store, _dir) = desk();
+    let (desk, store) = desk();
     let mut joiner: PairingJoiner = joining(pin).join(near.pair_channel().unwrap()).unwrap();
     let mut responder = PairingResponder::new(far.pair_channel().unwrap(), &store, &desk, None);
     let (mut from_joiner, mut from_responder) = (Vec::new(), Vec::new());
@@ -162,7 +162,7 @@ fn plain(pin: &str) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
 /// The records of one run, as each driver sends them.
 fn records(pin: &str) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
     let (near, far, _) = sessions();
-    let (desk, store, dir) = desk();
+    let (desk, store) = desk();
     let (to_joiner, joiner_inbox) = mpsc::channel();
     let (to_responder, responder_inbox) = mpsc::channel();
     let serving = thread::spawn(move || {
@@ -186,7 +186,6 @@ fn records(pin: &str) -> (Vec<Vec<u8>>, Vec<Vec<u8>>) {
     let from_joiner = kept.sent.clone();
     drop(kept);
     let from_responder = serving.join().unwrap();
-    drop(dir);
     (from_joiner, from_responder)
 }
 

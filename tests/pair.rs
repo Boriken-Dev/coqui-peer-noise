@@ -16,6 +16,7 @@ use coqui_peer::pair::{
     CodeAlphabet, Mode, PairRefusal, Pairing, PairingDesk, PairingError, PairingJoiner,
     PairingOptions, PairingResponder, Pin, PinRole, Shown,
 };
+use coqui_peer::storage::Memory;
 use coqui_peer::{
     Established, Handshake, InvitationOptions, Method, ReadTimeout, drive_messages, read_frame,
     write_frame,
@@ -107,19 +108,16 @@ fn strangers(joiner: &Identity, responder: &Identity) -> (PairingSession, Pairin
 struct World {
     store: TrustStore,
     desk: PairingDesk,
-    _dir: tempfile::TempDir,
 }
 
 fn world_with(options: PairingOptions) -> World {
-    let dir = tempfile::tempdir().unwrap();
     World {
-        store: TrustStore::open(dir.path()).unwrap(),
+        store: TrustStore::open(Memory::default()),
         desk: PairingDesk::builder()
             .random(random())
             .options(options)
             .build()
             .unwrap(),
-        _dir: dir,
     }
 }
 
