@@ -23,7 +23,7 @@ test-peer = []
 [dependencies]
 coqui-peer-noise = { path = "../..", features = ["pin"] }
 # The revision the parent crate names, so a build has one `PeerId`.
-coqui-peer = { git = "https://github.com/Boriken-Dev/coqui-peer", rev = "02f191f389a6f92e4cd000c18f2393216843b556", features = ["pin"] }
+coqui-peer = { git = "https://github.com/Boriken-Dev/coqui-peer", rev = "9e3d997394df0a7c9f81a132879f5b178d973a84", features = ["pin"] }
 # Exactly the wasm-bindgen command line's version, which has to match it.
 wasm-bindgen = "=0.2.130"
 js-sys = "0.3"
